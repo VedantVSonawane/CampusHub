@@ -1,0 +1,109 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      String   @default("STUDENT") // "STUDENT" or "ADMIN"
+  createdAt DateTime @default(now())
+  events    Event[]  @relation("UserEvents")
+  rsvps     Rsvp[]
+  profile         Profile?
+  clubMemberships ClubMember[]
+  membershipRequests MembershipRequest[]
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  date        DateTime
+  capacity    Int
+  creatorId   String
+  creator     User     @relation("UserEvents", fields: [creatorId], references: [id])
+  rsvps       Rsvp[]
+  imageUrl    String?
+  category    String   @default("General")
+  location    String   @default("TBD")
+  createdAt   DateTime @default(now())
+  clubId      String?
+  club        Club?    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+}
+
+model Club {
+  id          String              @id @default(uuid())
+  name        String              @unique
+  description String
+  logoUrl     String?
+  bannerUrl   String?
+  presidentId String?
+  facultyId   String?
+  events      Event[]
+  members      ClubMember[]
+  achievements String?
+  gallery      ClubImage[]
+  requests     MembershipRequest[]
+}
+
+model ClubMember {
+  id        String   @id @default(uuid())
+  clubId    String
+  userId    String
+  role      String   @default("Member") // e.g. "Vice President", "Treasurer"
+  joinedAt  DateTime @default(now())
+  
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+}
+
+model ClubImage {
+  id     String @id @default(uuid())
+  url    String
+  clubId String
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+}
+
+model MembershipRequest {
+  id        String   @id @default(uuid())
+  userId    String
+  clubId    String
+  status    String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  classDiv  String
+  school    String
+  skills    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+}
+
+model Profile {
+  id        String  @id @default(uuid())
+  fullName  String?
+  major     String?
+  bio       String?
+  userId    String  @unique
+  user      User    @relation(fields: [userId], references: [id])
+}
+
+model Rsvp {
+  id        String   @id @default(uuid())
+  userId    String
+  eventId   String
+  user      User     @relation(fields: [userId], references: [id])
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  status    String   @default("CONFIRMED") // "CONFIRMED" or "WAITLIST"
+  @@unique([userId, eventId]) // Prevent double RSVP
+}
